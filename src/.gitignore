@@ -930,7 +930,6 @@
 /ewald_dipole_spin.h
 /ewald_disp.cpp
 /ewald_disp.h
-/ewald_grav.cpp
 /ewald_grav.h
 /ewald_n.cpp
 /ewald_n.h
@@ -1289,6 +1288,8 @@
 /improper_umbrella.h
 /interlayer_taper.h
 /kissfft.h
+/kspace_grav.cpp
+/kspace_grav.h
 /lj_spica_common.h
 /math_complex.h
 /math_extra_superellipsoids.cpp
@@ -1698,6 +1699,7 @@
 /pppm_disp.h
 /pppm_disp_tip4p.cpp
 /pppm_disp_tip4p.h
+/pppm_grav.h
 /pppm_old.cpp
 /pppm_old.h
 /pppm_proxy.cpp

@@ -15,17 +15,18 @@
 ----------------------------------
    Contributing author: Joel Clemmer (SNL)
 
-   Ewald summation for Newtonian gravity in fully periodic systems.
+   Ewald and PPPM for Newtonian gravity in fully periodic systems.
 
    Point masses interact like charges of a one-component plasma: the
    per-atom mass is the source of the field, the prefactor is -G, and
    the uniform background (the mean density that is subtracted in
    comoving cosmological simulations) is the standard correction for
-   non-neutral systems.
+   non-neutral systems.  Implemented as a class template on top of the
+   Coulomb solvers, which read the source strengths via source_array().
    Reference: L. Hernquist, F. R. Bouchet, Y. Suto, ApJS 75, 231 (1991).
 ------------------------------------------------------------------------- */
 
-#include "ewald_grav.h"
+#include "kspace_grav.h"
 
 #include "atom.h"
 #include "comm.h"
@@ -35,27 +36,29 @@
 #include "memory.h"
 #include "pair.h"
 
+#include "ewald.h"
+#include "pppm.h"
+
 using namespace LAMMPS_NS;
 using namespace MathConst;
 
 /* ---------------------------------------------------------------------- */
 
-EwaldGrav::EwaldGrav(LAMMPS *lmp) : Ewald(lmp), gconst(0.0), mass_src(nullptr), nmax_src(0)
+template <class Base>
+KSpaceGrav<Base>::KSpaceGrav(LAMMPS *lmp) : Base(lmp), gconst(0.0), mass_src(nullptr), nmax_src(0)
 {
-  require_q = 0;
-  group_group_enable = 0;
+  this->require_q = 0;
+  this->group_group_enable = 0;
 }
 
 /* ---------------------------------------------------------------------- */
 
-EwaldGrav::~EwaldGrav()
-{
-  memory->destroy(mass_src);
-}
+template <class Base> KSpaceGrav<Base>::~KSpaceGrav()
+{ memory->destroy(mass_src); }
 
 /* ---------------------------------------------------------------------- */
 
-void EwaldGrav::init()
+template <class Base> void KSpaceGrav<Base>::init()
 {
   // the gravitational constant is set by the pair style, so that the
   // short-range and long-range parts of the interaction always agree
@@ -73,13 +76,12 @@ void EwaldGrav::init()
                force->kspace_style);
 
   if (slabflag)
-    error->all(FLERR, "KSpace style {} does not support the slab correction",
-               force->kspace_style);
+    error->all(FLERR, "KSpace style {} does not support the slab correction", force->kspace_style);
 
   // base class computes the parameters using this->qsum_qsq() and
   // this->two_charge(), which use the masses and G
 
-  Ewald::init();
+  Base::init();
 
   // gravity is attractive: masses act like charges with prefactor -G
 
@@ -88,15 +90,15 @@ void EwaldGrav::init()
 
 /* ---------------------------------------------------------------------- */
 
-void EwaldGrav::compute(int eflag, int vflag)
+template <class Base> void KSpaceGrav<Base>::compute(int eflag, int vflag)
 {
   update_masses();
-  Ewald::compute(eflag, vflag);
+  Base::compute(eflag, vflag);
   if (qsqsum == 0.0) return;
 
   // virial of the uniform background, E_bg = G pi M^2 / (2 g_ewald^2 V), which
-  // Ewald::compute() adds to the energy but not to the virial.  Not in
-  // Hernquist et al. (1991), which only uses forces.  Akin to virial_self for
+  // Ewald::compute() and PPPM::compute() add to the energy but not to the
+  // virial.  Not in Hernquist et al. (1991), which only uses forces.  Akin to virial_self for
   // TERM_COUL in EwaldDisp (global and per-atom), but with the opposite sign;
   // the sign used here matches a finite-difference pressure.  This may be an
   // error in EwaldDisp, although relatively unimportant there for nearly
@@ -128,7 +130,7 @@ void EwaldGrav::compute(int eflag, int vflag)
    a net mass is the normal case, so there is no neutrality check
 ------------------------------------------------------------------------- */
 
-void EwaldGrav::qsum_qsq(int warning_flag)
+template <class Base> void KSpaceGrav<Base>::qsum_qsq(int warning_flag)
 {
   update_masses();
 
@@ -155,21 +157,19 @@ void EwaldGrav::qsum_qsq(int warning_flag)
    reference for the relative accuracy
 ------------------------------------------------------------------------- */
 
-void EwaldGrav::two_charge()
-{
-  two_charge_force = gconst;
-}
+template <class Base> void KSpaceGrav<Base>::two_charge()
+{ two_charge_force = gconst; }
 
 /* ----------------------------------------------------------------------
    copy per-atom masses of owned atoms into the source array
 ------------------------------------------------------------------------- */
 
-void EwaldGrav::update_masses()
+template <class Base> void KSpaceGrav<Base>::update_masses()
 {
   if (atom->nmax > nmax_src) {
     memory->destroy(mass_src);
     nmax_src = atom->nmax;
-    memory->create(mass_src, nmax_src, "ewald/grav:mass_src");
+    memory->create(mass_src, nmax_src, "kspace/grav:mass_src");
   }
 
   const int nlocal = atom->nlocal;
@@ -185,7 +185,14 @@ void EwaldGrav::update_masses()
 
 /* ---------------------------------------------------------------------- */
 
-double EwaldGrav::memory_usage()
-{
-  return Ewald::memory_usage() + (double) nmax_src * sizeof(double);
-}
+template <class Base> double KSpaceGrav<Base>::memory_usage()
+{ return Base::memory_usage() + (double) nmax_src * sizeof(double); }
+
+/* ----------------------------------------------------------------------
+   instantiations for the supported Coulomb solvers
+------------------------------------------------------------------------- */
+
+namespace LAMMPS_NS {
+template class KSpaceGrav<Ewald>;
+template class KSpaceGrav<PPPM>;
+}    // namespace LAMMPS_NS
