@@ -43,6 +43,9 @@ class FixNeighHistory : public Fix {
   void min_pre_exchange() override;
   void post_neighbor() override;
   void min_post_neighbor() override;
+  void pre_force(int) override;
+  void pre_force_respa(int, int, int) override;
+  void min_pre_force(int) override;
   void post_run() override;
 
   double memory_usage() override;

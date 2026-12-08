@@ -153,6 +153,9 @@ int FixNeighHistory::setmask()
   mask |= MIN_PRE_EXCHANGE;
   mask |= POST_NEIGHBOR;
   mask |= MIN_POST_NEIGHBOR;
+  mask |= PRE_FORCE;
+  mask |= PRE_FORCE_RESPA;
+  mask |= MIN_PRE_FORCE;
   return mask;
 }
 
@@ -173,6 +176,13 @@ void FixNeighHistory::init()
                  "Pair styles using neighbor history must be defined before "
                  "fix {} {} which migrates atoms in pre_exchange",
                  ifix->id, ifix->style);
+  }
+  
+  // flag that peratom data is stored if it just read from a restart file
+
+  if (restart_reset) {
+    peratom_data_stored = 1;
+    restart_reset = 0;
   }
 
   // setup data structs
@@ -724,6 +734,29 @@ void FixNeighHistory::post_neighbor()
 void FixNeighHistory::min_post_neighbor()
 {
   post_neighbor();
+}
+
+/* ----------------------------------------------------------------------
+  if history stored in peratom arrays, copy it back to nlist structures
+------------------------------------------------------------------------- */
+
+void FixNeighHistory::pre_force(int /*vflag*/)
+{
+  if (peratom_data_stored) post_neighbor();
+}
+
+/* ---------------------------------------------------------------------- */
+
+void FixNeighHistory::pre_force_respa(int vflag, int /*ilevel*/, int /*iloop*/)
+{
+  pre_force(vflag);
+}
+
+/* ---------------------------------------------------------------------- */
+
+void FixNeighHistory::min_pre_force(int vflag)
+{
+  pre_force(vflag);
 }
 
 /* ---------------------------------------------------------------------- */
