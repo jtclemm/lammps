@@ -685,4 +685,6 @@ void FixNeighHistoryOMP::post_neighbor()
       }
     }
   }
+
+  peratom_data_stored = 0;    // data copied back to page files
 }

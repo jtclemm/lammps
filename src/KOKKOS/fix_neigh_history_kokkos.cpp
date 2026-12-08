@@ -95,7 +95,14 @@ void FixNeighHistoryKokkos<DeviceType>::pre_exchange()
   if (newton_pair)
     error->all(FLERR,"Fix neigh/history/kk requires newton 'off' for exchange communication");
 
+  // if data already copied to peratom storage, skip
+  //   see FixNeighHistory::pre_exchange() for details
+
+  if (peratom_data_stored) return;
+
   pre_exchange_no_newton();
+
+  peratom_data_stored = 1;
 }
 
 /* ----------------------------------------------------------------------
@@ -247,6 +254,8 @@ void FixNeighHistoryKokkos<DeviceType>::post_neighbor()
   k_firstvalue.modify<DeviceType>();
 
   copymode = 0;
+
+  peratom_data_stored = 0;    // data copied back to page files
 }
 
 /* ---------------------------------------------------------------------- */
