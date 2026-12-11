@@ -92,7 +92,8 @@ class FixNeighHistory : public Fix {
   tagint **partner;         // global atom IDs for the partners
   double **valuepartner;    // values for the partners
   int maxpartner;           // max # of partners for any of my atoms
-  int peratom_data_stored;  // 1 if the per-atom arrays hold the most recent history
+  int latest_history;       // LATEST_ATOM or LATEST_NEIGHBOR: which copy of the history is the
+                            //   most recent (both may be equal) and must be preserved
   int nlist_processed;      // 1 if the history was already restored into the current neighbor list
 
   // per-atom data structs pointed to by partner & valuepartner
@@ -116,6 +117,7 @@ class FixNeighHistory : public Fix {
   [[nodiscard]] int histmask(int j) const { return j >> HISTBITS & 1; }
 
   enum { DEFAULT, NPARTNER, PERPARTNER };
+  enum { LATEST_ATOM, LATEST_NEIGHBOR };
 };
 
 }    // namespace LAMMPS_NS

@@ -47,7 +47,10 @@ FixNeighHistory::FixNeighHistory(LAMMPS *lmp, int narg, char **arg) :
 
   newton_pair = force->newton_pair;
 
-  peratom_data_stored = 0;
+  // a new fix has only per-atom history: empty, or read from a restart file
+  // the first post_neighbor() restores it into the neighbor list
+
+  latest_history = LATEST_ATOM;
   nlist_processed = 0;
 
   dnum = utils::inumeric(FLERR, arg[3], false, lmp);
@@ -181,13 +184,6 @@ void FixNeighHistory::init()
                  ifix->id, ifix->style);
   }
 
-  // flag that peratom data is stored if it just read from a restart file
-
-  if (restart_reset) {
-    peratom_data_stored = 1;
-    restart_reset = 0;
-  }
-
   // setup data structs
 
   allocate_pages();
@@ -264,7 +260,7 @@ void FixNeighHistory::pre_exchange()
   //   or empty, e.g. when write_restart calls lmp->init() and Neighbor::init_pair()
   //   recreates the neighbor lists (if the cutoff changed)
 
-  if (peratom_data_stored) return;
+  if (latest_history == LATEST_ATOM) return;
 
   if (onesided)
     pre_exchange_onesided();
@@ -273,7 +269,7 @@ void FixNeighHistory::pre_exchange()
   else
     pre_exchange_no_newton();
 
-  peratom_data_stored = 1;
+  latest_history = LATEST_ATOM;
 }
 
 /* ----------------------------------------------------------------------
@@ -667,7 +663,7 @@ void FixNeighHistory::post_neighbor()
     restore_history();
     nlist_processed = 1;
   }
-  peratom_data_stored = 0;
+  latest_history = LATEST_NEIGHBOR;
 }
 
 /* ----------------------------------------------------------------------
@@ -784,12 +780,12 @@ void FixNeighHistory::min_post_neighbor()
 /* ----------------------------------------------------------------------
    ensure the per-neighbor data structs hold the most recent history
      before forces are computed and the history is updated
-     otherwise edge cases with (write_history() or run pre no) can cause errors
+     otherwise edge cases with (write_restart() or run pre no) can cause errors
 ------------------------------------------------------------------------- */
 
 void FixNeighHistory::pre_force(int /*vflag*/)
 {
-  if (peratom_data_stored) post_neighbor();
+  if (latest_history == LATEST_ATOM) post_neighbor();
 }
 
 /* ---------------------------------------------------------------------- */
