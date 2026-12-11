@@ -48,6 +48,7 @@ FixNeighHistory::FixNeighHistory(LAMMPS *lmp, int narg, char **arg) :
   newton_pair = force->newton_pair;
 
   peratom_data_stored = 0;
+  nlist_processed = 0;
 
   dnum = utils::inumeric(FLERR, arg[3], false, lmp);
   dnumbytes = dnum * sizeof(double);
@@ -151,6 +152,8 @@ int FixNeighHistory::setmask()
   int mask = 0;
   mask |= PRE_EXCHANGE;
   mask |= MIN_PRE_EXCHANGE;
+  mask |= PRE_NEIGHBOR;
+  mask |= MIN_PRE_NEIGHBOR;
   mask |= POST_NEIGHBOR;
   mask |= MIN_POST_NEIGHBOR;
   mask |= PRE_FORCE;
@@ -177,7 +180,7 @@ void FixNeighHistory::init()
                  "fix {} {} which migrates atoms in pre_exchange",
                  ifix->id, ifix->style);
   }
-  
+
   // flag that peratom data is stored if it just read from a restart file
 
   if (restart_reset) {
@@ -226,6 +229,13 @@ void FixNeighHistory::allocate_pages()
 
 /* ---------------------------------------------------------------------- */
 
+void FixNeighHistory::setup_pre_neighbor()
+{
+  pre_neighbor();
+}
+
+/* ---------------------------------------------------------------------- */
+
 void FixNeighHistory::setup_post_neighbor()
 {
   post_neighbor();
@@ -249,12 +259,10 @@ void FixNeighHistory::setup_post_neighbor()
 
 void FixNeighHistory::pre_exchange()
 {
-
-  // If data already copied to peratom storage, skip
-  //   this can happen in some niche scenarios due to write_restart calling lmp->init()
-  //   If Neighbor::init_pair() decides to recreate the NeightList objects (e.g. if the
-  //   cutoff changed due to MDR or growing atoms), the new lists inum = 0 and are not built
-  //   before this method is called, thus clearing peratom data
+  // if the per-atom arrays already hold the most recent history, do not
+  //   overwrite them from the per-neighbor data structs, which may be out of date
+  //   or empty, e.g. when write_restart calls lmp->init() and Neighbor::init_pair()
+  //   recreates the neighbor lists (if the cutoff changed)
 
   if (peratom_data_stored) return;
 
@@ -624,12 +632,51 @@ void FixNeighHistory::min_pre_exchange()
 }
 
 /* ----------------------------------------------------------------------
-   called after neighbor list is build
-   recover history info stored temporarily in per-atom partner lists
-     and store afresh in per-neighbor firstflag and firstvalue lists
+   called before every neighbor list build
+   flag that the next post_neighbor() call sees a newly built list
+------------------------------------------------------------------------- */
+
+void FixNeighHistory::pre_neighbor()
+{
+  nlist_processed = 0;
+}
+
+/* ---------------------------------------------------------------------- */
+
+void FixNeighHistory::min_pre_neighbor()
+{
+  pre_neighbor();
+}
+
+/* ----------------------------------------------------------------------
+   called after a neighbor list build, and from pre_force() if the per-atom
+     arrays hold the most recent history
+   if this list has been processed:
+    indicate that the nlist data is most recent and return
+   else:
+     restore history into the per-neighbor data structs
+     this can only be done once per list since the history bits are removed
+
+   NOTE: a list that is recreated without a build (e.g. in init()) is not
+     detected, and requires a build before it can be used
 ------------------------------------------------------------------------- */
 
 void FixNeighHistory::post_neighbor()
+{
+  if (!nlist_processed) {
+    restore_history();
+    nlist_processed = 1;
+  }
+  peratom_data_stored = 0;
+}
+
+/* ----------------------------------------------------------------------
+   recover history info stored temporarily in per-atom partner lists
+     and store afresh in per-neighbor firstflag and firstvalue lists
+     of a newly built neighbor list
+------------------------------------------------------------------------- */
+
+void FixNeighHistory::restore_history()
 {
   int i, j, m, ii, jj, nn, np, inum, jnum, rflag;
   tagint jtag;
@@ -725,8 +772,6 @@ void FixNeighHistory::post_neighbor()
       nn += dnum;
     }
   }
-
-  peratom_data_stored = 0; // data copied back to page files
 }
 
 /* ---------------------------------------------------------------------- */
@@ -737,7 +782,9 @@ void FixNeighHistory::min_post_neighbor()
 }
 
 /* ----------------------------------------------------------------------
-  if history stored in peratom arrays, copy it back to nlist structures
+   ensure the per-neighbor data structs hold the most recent history
+     before forces are computed and the history is updated
+     otherwise edge cases with (write_history() or run pre no) can cause errors
 ------------------------------------------------------------------------- */
 
 void FixNeighHistory::pre_force(int /*vflag*/)

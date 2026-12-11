@@ -570,7 +570,7 @@ void FixNeighHistoryOMP::pre_exchange_no_newton()
 
 /* -------------------------------------------------------------------- */
 
-void FixNeighHistoryOMP::post_neighbor()
+void FixNeighHistoryOMP::restore_history()
 {
   const int nthreads = comm->nthreads;
   maxpartner = 0;
@@ -685,6 +685,4 @@ void FixNeighHistoryOMP::post_neighbor()
       }
     }
   }
-
-  peratom_data_stored = 0;    // data copied back to page files
 }
