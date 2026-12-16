@@ -528,6 +528,12 @@ void FixSurfaceGlobal::init()
     error->all(FLERR, Error::NOLASTLINE,
                "Fix surface/global does not yet support triclinic simulation boxes");
 
+  // this fix only applies forces at the post_force() stage,
+  // which run_style respa does not call
+
+  if (utils::strmatch(update->integrate_style, "^respa"))
+    error->all(FLERR, Error::NOLASTLINE, "Fix {} is not compatible with run_style respa", style);
+
   dt = update->dt;
   triggersq = 0.25 * neighbor->skin * neighbor->skin;
 

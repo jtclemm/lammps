@@ -687,7 +687,9 @@ double PairGranular::init_one(int i, int j)
     cutoff = cutoff_global;
   }
 
-  model->dt = update->dt;
+  // contact history is integrated with the timestep of the rRESPA level, if any
+
+  model->dt = get_timestep();
   types_indices[j][i] = types_indices[i][j];
   return cutoff;
 }
@@ -755,7 +757,8 @@ void PairGranular::read_restart(FILE *fp)
 
 void PairGranular::reset_dt()
 {
-  for (int i = 0; i < nmodels; i++) models_list[i]->dt = update->dt;
+  const double dt = get_timestep();
+  for (int i = 0; i < nmodels; i++) models_list[i]->dt = dt;
 }
 
 /* ---------------------------------------------------------------------- */

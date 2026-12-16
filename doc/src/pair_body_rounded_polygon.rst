@@ -293,9 +293,13 @@ the *history* keyword, the tangential deformations at the contacts are
 written to the restart file and are used again when the pair style is
 re-specified with the *history* keyword.
 
-This pair style can only be used via the *pair* keyword of the
-:doc:`run_style respa <run_style>` command.  It does not support the
-*inner*, *middle*, *outer* keywords.
+.. versionchanged:: TBD
+
+This pair style can be used with the *pair* or *hybrid* keywords of the
+:doc:`run_style respa <run_style>` command, also at an inner level.
+It does not support the *inner*, *middle*, *outer* keywords.
+The tangential displacements of contacts are integrated with the
+timestep of the level at which the pair style is computed.
 
 Restrictions
 """"""""""""

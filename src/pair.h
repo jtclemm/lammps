@@ -250,6 +250,7 @@ class Pair : protected Pointers {
  protected:
   int instance_me;      // which Pair class instantiation I am
   int instance_index();    // position within the current simulation, for internal fix ids
+  double get_timestep() const;    // timestep with which this pair style is integrated
   double special_lj[4];    // copied from force->special_lj for Kokkos
 
   // pair_modify settings

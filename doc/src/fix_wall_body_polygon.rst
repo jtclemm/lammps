@@ -184,6 +184,9 @@ page for more info.
 
 Any dimension (xy) that has a wall must be non-periodic.
 
+This fix cannot be used with the :doc:`run_style respa <run_style>`
+command.
+
 Related commands
 """"""""""""""""
 

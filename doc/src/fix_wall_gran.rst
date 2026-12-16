@@ -256,6 +256,10 @@ info on how to re-specify a fix in an input script that reads a
 restart file, so that the operation of the fix continues in an
 uninterrupted fashion.
 
+With the :doc:`run_style respa <run_style>` command, this fix is
+applied at the outermost level, and the contact history with the wall
+uses the outermost timestep.
+
 If the :code:`contacts` option is used, this fix generates a per-atom array
 with at least 8 columns as output, containing the contact information for owned
 particles (nlocal on each processor). All columns in this per-atom array will

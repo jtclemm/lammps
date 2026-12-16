@@ -240,9 +240,14 @@ are not relevant for granular pair styles.
 These pair styles write their information to :doc:`binary restart files <restart>`, so a pair_style command does not need to be
 specified in an input script that reads a restart file.
 
-These pair styles can only be used via the *pair* keyword of the
-:doc:`run_style respa <run_style>` command.  They do not support the
+Pair style *gran/hooke* can only be used via the *pair* keyword of the
+:doc:`run_style respa <run_style>` command.  It does not support the
 *inner*, *middle*, *outer* keywords.
+
+.. versionchanged:: TBD
+
+Pair styles *gran/hooke/history* and *gran/hertz/history* cannot be used
+with the :doc:`run_style respa <run_style>` command.
 
 The single() function of these pair styles returns 0.0 for the energy
 of a pairwise interaction, since energy is not conserved in these

@@ -466,6 +466,14 @@ void PairGranHookeHistory::init_style()
   else
     neighbor->add_request(this, NeighConst::REQ_SIZE);
 
+  // the contact history is integrated with update->dt, which is not the timestep
+  // of the level at which the pair style is computed with run_style respa
+
+  if (history && utils::strmatch(update->integrate_style, "^respa"))
+    error->all(FLERR, Error::NOLASTLINE,
+               "Pair styles gran/hooke/history and gran/hertz/history are not compatible with "
+               "run_style respa");
+
   dt = update->dt;
 
   // if history is stored and first init, create Fix to store history

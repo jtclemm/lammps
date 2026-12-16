@@ -429,6 +429,9 @@ This fix is part of the GRANSURF package.  It is only enabled if
 LAMMPS was built with that package.  See the :doc:`Build package
 <Build_package>` page for more info.
 
+This fix cannot be used with the :doc:`run_style respa <run_style>`
+command.
+
 Molecule IDs are not currently used by granular surface interactions,
 though they may be in the future.  They are intended to be assigned
 uniquely to each inter-connected set of triangles/lines, as if each

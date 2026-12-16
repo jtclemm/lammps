@@ -556,7 +556,7 @@ void PairGranularSuperellipsoid::init_style()
 
   neighbor->add_request(this, NeighConst::REQ_SIZE | NeighConst::REQ_HISTORY);
 
-  dt = update->dt;
+  dt = get_timestep();
 
   // grow history for contact models, right now this is superfluous and is just a placeholder
 
@@ -713,7 +713,7 @@ double PairGranularSuperellipsoid::init_one(int i, int j)
     cutoff = cutoff_global;
   }
 
-  dt = update->dt;
+  dt = get_timestep();
   return cutoff;
 }
 
@@ -791,7 +791,7 @@ void PairGranularSuperellipsoid::read_restart(FILE *fp)
 
 void PairGranularSuperellipsoid::reset_dt()
 {
-  dt = update->dt;
+  dt = get_timestep();
 }
 
 /* ---------------------------------------------------------------------- */

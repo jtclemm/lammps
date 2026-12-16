@@ -184,6 +184,9 @@ was built with that package.  See the :doc:`Build package <Build_package>` page 
 
 Any dimension (xyz) that has a wall must be non-periodic.
 
+This fix cannot be used with the :doc:`run_style respa <run_style>`
+command.
+
 Related commands
 """"""""""""""""
 

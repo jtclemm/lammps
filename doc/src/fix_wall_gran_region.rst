@@ -225,6 +225,10 @@ info on how to re-specify a fix in an input script that reads a
 restart file, so that the operation of the fix continues in an
 uninterrupted fashion.
 
+With the :doc:`run_style respa <run_style>` command, this fix is
+applied at the outermost level, and the contact history with the wall
+uses the outermost timestep.
+
 .. note::
 
    Information about region definitions is NOT included in restart

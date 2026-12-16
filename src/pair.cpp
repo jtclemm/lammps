@@ -30,6 +30,7 @@
 #include "math_special.h"
 #include "memory.h"
 #include "neighbor.h"
+#include "respa.h"
 #include "safe_pointers.h"
 #include "suffix.h"
 #include "update.h"
@@ -242,6 +243,28 @@ void Pair::modify_params(int narg, char **arg)
       iarg += 2;
     } else error->all(FLERR, iarg, "Unknown pair_modify keyword: {}", arg[iarg]);
   }
+}
+
+/* ----------------------------------------------------------------------
+   return the timestep with which this pair style is integrated
+   with run_style respa this is the timestep of the level at which
+   the pair style (or the hybrid sub-style) is computed, otherwise update->dt
+   the respa timesteps are set in Respa::init(), before the pair style is initialized
+   pair styles that integrate quantities in time (e.g. contact history)
+   must use this instead of update->dt
+------------------------------------------------------------------------- */
+
+double Pair::get_timestep() const
+{
+  if (utils::strmatch(update->integrate_style, "^respa")) {
+    auto *respa = dynamic_cast<Respa *>(update->integrate);
+    if (respa) {
+      if (respa->level_pair >= 0) return respa->step[respa->level_pair];
+      if ((hybrid_index >= 0) && (hybrid_index < respa->nhybrid_styles))
+        return respa->step[respa->hybrid_level[hybrid_index]];
+    }
+  }
+  return update->dt;
 }
 
 /* ---------------------------------------------------------------------- */

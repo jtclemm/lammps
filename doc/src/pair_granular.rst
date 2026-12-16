@@ -327,9 +327,14 @@ This pair style writes its information to :doc:`binary restart files
 <restart>`, so a pair_style command does not need to be specified in an
 input script that reads a restart file.
 
-This pair style can only be used via the *pair* keyword of the
-:doc:`run_style respa <run_style>` command.  It does not support the
-*inner*, *middle*, *outer* keywords.
+.. versionchanged:: TBD
+
+This pair style can be used with the *pair* or *hybrid* keywords of the
+:doc:`run_style respa <run_style>` command, also at an inner level.
+It does not support the *inner*, *middle*, *outer* keywords.
+Quantities integrated in time, like the tangential, rolling, or
+twisting displacements of a contact, use the timestep of the level
+at which the pair style is computed.
 
 The single() function of this pair style returns 0.0 for the energy of a
 pairwise interaction, since energy is not conserved in these dissipative

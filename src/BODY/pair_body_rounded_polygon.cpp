@@ -36,7 +36,6 @@
 #include "modify.h"
 #include "neigh_list.h"
 #include "neighbor.h"
-#include "respa.h"
 #include "update.h"
 
 #include <cmath>
@@ -1313,11 +1312,7 @@ void PairBodyRoundedPolygon::reset_dt()
   // with run_style respa, the pair style is computed with the time step
   // of its level
 
-  dt = update->dt;
-  if (utils::strmatch(update->integrate_style, "^respa")) {
-    auto *respa = dynamic_cast<Respa *>(update->integrate);
-    if (respa && (respa->level_pair >= 0)) dt = respa->step[respa->level_pair];
-  }
+  dt = get_timestep();
 }
 
 /* ----------------------------------------------------------------------

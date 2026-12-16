@@ -91,6 +91,12 @@ if(FFT_SINGLE)
 endif()
 add_test(NAME KSpaceGrav COMMAND test_kspace_grav)
 
+if(PKG_GRANULAR)
+  add_executable(test_respa_granular test_respa_granular.cpp)
+  target_link_libraries(test_respa_granular PRIVATE lammps GTest::GMock)
+  add_test(NAME RespaGranular COMMAND test_respa_granular)
+endif()
+
 if(PKG_QMMM-XTB)
   add_executable(test_kspace_group_potential test_kspace_group_potential.cpp)
   target_include_directories(test_kspace_group_potential PRIVATE ${LAMMPS_SOURCE_DIR}/KSPACE
